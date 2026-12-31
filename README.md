@@ -32,7 +32,7 @@ home.packages = [ inputs.ni-wine.packages.${pkgs.system}.default ];
 
 Or without: `nix profile install github:selimbucher/native-instruments`.
 
-For the Maschine Mikro MK3, also in the system configuration:
+For the Maschine Mikro MK3 and Komplete Kontrol S MK2, also in the system configuration:
 
 ```nix
 services.udev.packages = [ inputs.ni-wine.packages.${pkgs.system}.default ];
@@ -101,6 +101,14 @@ ni link /path/to/daw-prefix
 
 Then rescan plugins in the DAW. The DAW may ask to be activated again.
 `ni unlink` undoes the link.
+
+### Komplete Kontrol S MK2
+
+Both displays, preset browsing and NKS parameter pages are supported on the
+S61 MK2 (tested with Wine 11.0); S49 and S88 MK2 are expected to work but
+have not been tested. Plug the keyboard in before launching Komplete Kontrol.
+If it is power cycled while Komplete Kontrol is running, reopening the
+application may be necessary. See [hardware support](hardware/README.md).
 
 ### Maschine MK3 and Maschine Mikro MK3
 

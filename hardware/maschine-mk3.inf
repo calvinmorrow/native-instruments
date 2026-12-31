@@ -1,7 +1,8 @@
 ; Maschine MK3: nimk3.sys on the display and audio interfaces, no driver on
 ; the other interfaces NI's nimc3usb.inf also claims (README.md).
 ; Wine picks the first of equally ranked drivers in file name order, this
-; name sorts before nimc3usb.inf.
+; name sorts before nimc3usb.inf and nikksm2usb.inf.
+; Komplete Kontrol S MK2: only the display interface is bound to nimk3.sys.
 
 [Version]
 Signature="$Windows NT$"
@@ -16,6 +17,9 @@ DriverVer=11/07/2026,1.1.0.0
 [Models.NTamd64]
 %Display%=Nimk3,USB\VID_17CC&PID_1600&MI_05
 %Audio%=Nimk3,USB\VID_17CC&PID_1600&MI_00
+%S49Display%=Nimk3,USB\VID_17CC&PID_1610&MI_03
+%S61Display%=Nimk3,USB\VID_17CC&PID_1620&MI_03
+%S88Display%=Nimk3,USB\VID_17CC&PID_1630&MI_03
 %Update%=NoDriver,USB\VID_17CC&PID_1600&MI_06
 %Update%=NoDriver,USB\VID_17CC&PID_1602
 
@@ -39,4 +43,7 @@ AddService=,0x00000002
 Provider="ni-wine"
 Display="Maschine MK3 Display"
 Audio="Maschine MK3 Audio"
+S49Display="Komplete Kontrol S49 MK2 Display"
+S61Display="Komplete Kontrol S61 MK2 Display"
+S88Display="Komplete Kontrol S88 MK2 Display"
 Update="Maschine MK3 Firmware Update"
