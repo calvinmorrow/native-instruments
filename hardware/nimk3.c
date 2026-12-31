@@ -1,5 +1,5 @@
 /*
- * Maschine MK3 driver for Wine.
+ * Maschine MK3 and Komplete Kontrol MK2 driver for Wine.
  *
  * Stands in for NI's nimc3usb.sys (KMDF, which Wine can't load) on two
  * interfaces, attached to their wineusb interface PDOs:
@@ -7,7 +7,9 @@
  * - audio (MI_00): only the virtual "Ctrl MIDI" port NIHostIntegrationAgent
  *   sends MIDI mode to; the audio itself is ALSA's. nimidi.exe publishes the
  *   port in ALSA (nimidi.h). No USB I/O but descriptor reads.
- * Both register the device interface the agent looks for and implement the
+ * Komplete Kontrol S49/S61/S88 MK2 (MI_03) uses the same display transport,
+ * but its own device interface GUID in place of NI's nikksm2usb.sys.
+ * The driver registers the interface the agent looks for and implements the
  * IOCTLs it sends: kind, descriptors, control transfers, bulk writes, MIDI and
  * the per-handle event queue.
  *
@@ -22,6 +24,7 @@
 #include "nimidi.h"
 
 DEFINE_GUID(GUID_DEVINTERFACE_MK3, 0x64352aa7, 0x9dfd, 0x4fa8, 0xb6, 0xf0, 0x47, 0x4a, 0xf2, 0x3a, 0x78, 0xe9);
+DEFINE_GUID(GUID_DEVINTERFACE_KKMK2, 0xc404974a, 0xc9c1, 0x4477, 0xa9, 0xe1, 0x9f, 0x7b, 0x8e, 0x0e, 0x4b, 0xc9);
 
 #define IOCTL_NI_GET_DESCRIPTOR  0x80892004
 #define IOCTL_NI_QUEUE_DEPTH     0x80892008
@@ -946,10 +949,40 @@ static BOOLEAN is_audio_interface(DEVICE_OBJECT *pdo)
     return FALSE;
 }
 
+/* The non-revision hardware ID is also in the device's MULTI_SZ. Match only
+ * the MK2 display interface; its other interfaces keep their existing drivers. */
+static BOOLEAN is_kkmk2_display(DEVICE_OBJECT *pdo)
+{
+    static const WCHAR *const hardware_ids[] = {
+        L"USB\\VID_17CC&PID_1610&MI_03",
+        L"USB\\VID_17CC&PID_1620&MI_03",
+        L"USB\\VID_17CC&PID_1630&MI_03",
+    };
+    WCHAR ids[512];
+    UNICODE_STRING id, target;
+    ULONG len, i, j, k;
+
+    RtlZeroMemory(ids, sizeof(ids));
+    if (IoGetDeviceProperty(pdo, DevicePropertyHardwareID, sizeof(ids) - 2 * sizeof(WCHAR), ids, &len))
+        return FALSE;
+    for (i = 0; ids[i]; i += j + 1)
+    {
+        for (j = 0; ids[i + j]; j++);
+        RtlInitUnicodeString(&id, ids + i);
+        for (k = 0; k < ARRAYSIZE(hardware_ids); k++)
+        {
+            RtlInitUnicodeString(&target, hardware_ids[k]);
+            if (RtlEqualUnicodeString(&id, &target, TRUE)) return TRUE;
+        }
+    }
+    return FALSE;
+}
+
 static NTSTATUS WINAPI add_device(DRIVER_OBJECT *driver, DEVICE_OBJECT *pdo)
 {
     DEVICE_OBJECT *device;
     struct mk3 *dev;
+    const GUID *guid;
     NTSTATUS status;
 
     if ((status = IoCreateDevice(driver, sizeof(*dev), NULL, FILE_DEVICE_UNKNOWN,
@@ -965,7 +998,8 @@ static NTSTATUS WINAPI add_device(DRIVER_OBJECT *driver, DEVICE_OBJECT *pdo)
     InitializeListHead(&dev->reads);
     TRACE("pdo %p, %s\n", pdo, dev->ctrl ? "audio interface" : "display interface");
 
-    if ((status = IoRegisterDeviceInterface(pdo, &GUID_DEVINTERFACE_MK3, NULL, &dev->iface))
+    guid = is_kkmk2_display(pdo) ? &GUID_DEVINTERFACE_KKMK2 : &GUID_DEVINTERFACE_MK3;
+    if ((status = IoRegisterDeviceInterface(pdo, guid, NULL, &dev->iface))
             || (dev->ctrl && (status = IoRegisterDeviceInterface(pdo, &GUID_DEVINTERFACE_NIWINE_MIDI, NULL, &dev->midi_iface))))
     {
         TRACE("IoRegisterDeviceInterface failed: %#lx\n", (long)status);

@@ -55,6 +55,32 @@ def test_misbound_interfaces_skips_never_bound(tmp_path):
     assert hardware.misbound_interfaces(tmp_path) == {}
 
 
+def test_kkmk2_display_bindings(tmp_path):
+    def entry(interface_id, service):
+        enum = interface_id.replace("\\", "\\\\")
+        return (
+            f"[System\\\\ControlSet001\\\\Enum\\\\{enum}\\\\instance] 1794009956\n"
+            '"Driver"="class\\\\0001"\n'
+            f'"Service"="{service}"\n\n'
+        )
+
+    s49, s61, s88 = hardware.KKMK2_DISPLAY_IDS
+    text = entry(s49, "nikksm2usb") + entry(s61, "nis61bd") + entry(s88, "NIMK3")
+    # Never attempt to rebind the MIDI/HID/control or firmware interfaces.
+    for suffix in ("MI_00", "MI_01", "MI_02", "MI_04"):
+        text += entry(s61.replace("MI_03", suffix), "nikksm2usb")
+    (tmp_path / "system.reg").write_text(text)
+    assert hardware.misbound_interfaces(tmp_path) == {s49: "nikksm2usb", s61: "nis61bd"}
+
+
+def test_kkmk2_inf_matches_supported_display_ids():
+    inf = (hardware.Path(__file__).resolve().parents[1] / "hardware" / hardware.INF).read_text()
+    bindings = {
+        line.split(",", 1)[1].strip() for line in inf.splitlines() if "=Nimk3," in line
+    }
+    assert bindings == set(hardware.INTERFACE_IDS)
+
+
 def test_unregistered_services_reads_system_reg(tmp_path):
     assert hardware.unregistered_services(tmp_path) == list(hardware.SERVICES)
     write_reg(tmp_path)

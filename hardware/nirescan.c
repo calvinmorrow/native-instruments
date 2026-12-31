@@ -27,8 +27,10 @@ CMAPI CONFIGRET WINAPI CM_Unregister_Notification(HCMNOTIFICATION);
 DEFINE_GUID(GUID_DEVINTERFACE_HID, 0x4d1e55b2, 0xf16f, 0x11cf, 0x88, 0xcb, 0x00, 0x11, 0x11, 0x00, 0x00, 0x30);
 DEFINE_GUID(GUID_DEVINTERFACE_MK3, 0x64352aa7, 0x9dfd, 0x4fa8, 0xb6, 0xf0, 0x47, 0x4a, 0xf2, 0x3a, 0x78, 0xe9);
 
+DEFINE_GUID(GUID_DEVINTERFACE_KKMK2, 0xc404974a, 0xc9c1, 0x4477, 0xa9, 0xe1, 0x9f, 0x7b, 0x8e, 0x0e, 0x4b, 0xc9);
+
 /* the classes NI's services open, HID only with NI's vendor id */
-static const GUID *ni_classes[] = {&GUID_DEVINTERFACE_HID, &GUID_DEVINTERFACE_MK3};
+static const GUID *ni_classes[] = {&GUID_DEVINTERFACE_HID, &GUID_DEVINTERFACE_MK3, &GUID_DEVINTERFACE_KKMK2};
 
 static const WCHAR *ni_services[] = {L"NIHardwareService", L"NIHostIntegrationAgent"};
 

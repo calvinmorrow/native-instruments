@@ -1,6 +1,6 @@
-"""NI controller support: nimk3.sys on the MK3 display and audio interfaces, the nirescan and
-nimidi services and the bmidilib2.dll stand-in in the prefix (hardware/README.md), and the
-ni-maschine user service (maschine/README.md)."""
+"""NI controller support: nimk3.sys on the MK3 display/audio and Komplete Kontrol MK2
+display interfaces, the nirescan and nimidi services and the bmidilib2.dll stand-in in
+the prefix (hardware/README.md), and the ni-maschine user service (maschine/README.md)."""
 
 from __future__ import annotations
 
@@ -21,8 +21,13 @@ DRIVER = "nimk3.sys"
 SERVICES = ("nirescan", "nimidi")
 # replaces Bome's library: NI's services make their MIDI ports with it (the Mikro MK3's)
 BMIDI = "bmidilib2.dll"
-# the MK3 interfaces nimk3 drives: the displays and the audio interface's Ctrl MIDI port
-INTERFACE_IDS = (r"USB\VID_17CC&PID_1600&MI_05", r"USB\VID_17CC&PID_1600&MI_00")
+# the MK3 display and Ctrl MIDI port, plus the Komplete Kontrol MK2 displays
+KKMK2_DISPLAY_IDS = {
+    r"USB\VID_17CC&PID_1610&MI_03": "S49",
+    r"USB\VID_17CC&PID_1620&MI_03": "S61",
+    r"USB\VID_17CC&PID_1630&MI_03": "S88",
+}
+INTERFACE_IDS = (r"USB\VID_17CC&PID_1600&MI_05", r"USB\VID_17CC&PID_1600&MI_00", *KKMK2_DISPLAY_IDS)
 DAEMON = "ni-maschine"
 # nimidi.exe runs the path in this value to reach ni-maschine
 DAEMON_KEY = r"HKLM\Software\ni-wine"
@@ -88,7 +93,7 @@ def unregistered_services(prefix: Path) -> list[str]:
 
 
 def misbound_interfaces(prefix: Path) -> dict[str, str]:
-    """MK3 interfaces Wine bound to something other than nimk3, with that service ("" for no
+    """Supported interfaces Wine bound to something other than nimk3, with that service ("" for no
     driver). An interface Wine never bound gets nimk3 by itself."""
     found = {}
     text = _system_reg(prefix)
@@ -203,7 +208,11 @@ def describe(prefix: Path) -> str:
     parts = [f"{name} missing or outdated" for name in outdated_files(prefix)]
     parts += [f"{name} service not registered" for name in unregistered_services(prefix)]
     for interface_id, service in misbound_interfaces(prefix).items():
-        what = "MK3 display" if interface_id.endswith("MI_05") else "MK3 audio interface"
+        if interface_id in KKMK2_DISPLAY_IDS:
+            model = KKMK2_DISPLAY_IDS[interface_id]
+            what = f"Komplete Kontrol {model} MK2 display"
+        else:
+            what = "MK3 display" if interface_id.endswith("MI_05") else "MK3 audio interface"
         parts.append(f"{what} bound to {service or 'no driver'}")
     executable = daemon_executable()
     if not executable:
